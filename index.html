@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsi SIG Dasar</title>
+    <style>
+        /* --- Setup Dasar --- */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f0f0f;
+            font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 600px;
+            padding: 20px;
+            text-align: center;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+
+        p.subtitle {
+            font-size: 1.1rem;
+            color: #a0a0a0;
+            margin-bottom: 30px;
+        }
+
+        /* --- Input Field --- */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        input[type="number"] {
+            background-color: #1a1a1a;
+            border: 2px solid #333;
+            color: white;
+            padding: 15px 20px;
+            font-size: 1.5rem;
+            border-radius: 16px;
+            width: 150px;
+            text-align: center;
+            font-weight: bold;
+            outline: none;
+        }
+
+        input[type="number"]:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 15px rgba(0, 123, 255, 0.3);
+        }
+
+        /* --- Tombol --- */
+        .btn-main {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 16px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0, 123, 255, 0.4);
+            width: 100%;
+            max-width: 250px;
+            transition: transform 0.2s;
+        }
+
+        .btn-main:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+        }
+
+        .btn-main:active {
+            transform: translateY(1px);
+        }
+
+        /* --- Popup Modal --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            padding: 40px;
+            border-radius: 24px;
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid #333;
+            transform: scale(0.8);
+            transition: transform 0.4s;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: white;
+            text-transform: capitalize;
+        }
+
+        .modal-subtext {
+            color: #007bff;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        /* --- Timer Animation --- */
+        .timer-wrapper {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .timer-circle {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 5px solid #333;
+            border-top-color: #007bff;
+            animation: spin 1s linear infinite;
+        }
+
+        .timer-number {
+            font-size: 2rem;
+            font-weight: 800;
+            z-index: 2;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        footer {
+            position: absolute;
+            bottom: 20px;
+            font-size: 0.8rem;
+            color: #444;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Responsi SIG Dasar</h1>
+        <p class="subtitle">Masukkan nomor urut presensi kamu</p>
+        
+        <div class="input-group">
+            <input type="number" id="participant-number" placeholder="#" min="1" max="48">
+        </div>
+
+        <button class="btn-main" onclick="validateAndStart()">AMBIL SOAL</button>
+    </div>
+
+    <div class="modal-overlay" id="popup">
+        <div class="modal-content">
+            <div class="modal-title" id="popup-title">Halo...</div>
+            <div class="modal-subtext" id="popup-subtitle">Membuka soal...</div>
+            
+            <div class="timer-wrapper">
+                <div class="timer-circle"></div>
+                <div class="timer-number" id="countdown">3</div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Lab Geografi &copy; 2025
+    </footer>
+
+    <script>
+        // Cek error script global
+        window.onerror = function(message, source, lineno, colno, error) {
+            alert("Ada error di kode: " + message);
+        };
+
+        // --- DATABASE ---
+        const examDatabase = {
+            1: { name: "TAMIM MUFLIH FAKHRUDIN", soal: "3", link: "https://drive.google.com/drive/folders/18mRiyNrkSwm1hjsFSPpNgpZaFkEQrcua?usp=drive_link" },
+            2: { name: "SONIA DEVITA MAHARANI", soal: "9", link: "https://drive.google.com/drive/folders/1wmZMb_6omzsJ73218wJoCp2Pe9QCGWVe?usp=drive_link" },
+            3: { name: "HIFZANI MAULIDA", soal: "16", link: "https://drive.google.com/drive/folders/1Hu5zcSt75AniTX8LqNX-F339YFRXxmNa?usp=drive_link" },
+            4: { name: "PUTRI Rahmawati", soal: "4", link: "https://drive.google.com/drive/folders/1-eeUPkeA9doluZuqpRlPPVfy-48PYyxw?usp=drive_link" },
+            5: { name: "ANGELA YUNITA", soal: "10", link: "https://drive.google.com/drive/folders/1cQ_EOh_ciyP98QvNPcvrTPr1j38fo6Ld?usp=drive_link" },
+            6: { name: "FRISTIA NINGRUM", soal: "17", link: "https://drive.google.com/drive/folders/15UlODpqAY0NagPStMKSev_Q4CaheeUdi?usp=drive_link" },
+            7: { name: "ADINDA RAGILIA", soal: "5", link: "https://drive.google.com/drive/folders/190N0_3hFZ4oAVclAYtY-zDvFxULH4tnL?usp=drive_link" },
+            8: { name: "Muhammad Dwi Utomo Aji", soal: "11", link: "https://drive.google.com/drive/folders/1Xf6ytlzJA8468TcRhWN_YqynAGXZBPUC?usp=drive_link" },
+            9: { name: "Muhammad Rizky Maulana", soal: "18", link: "https://drive.google.com/drive/folders/1h8zjS_Xl_pzymSTfu7Tw0kaj2wfWfZLk?usp=drive_link" },
+            10: { name: "SEPTI DWI NURI MARDIANA", soal: "6", link: "https://drive.google.com/drive/folders/167cruvklKH2AIr0hqdv3FBuBDtaUGewV?usp=drive_link" },
+            11: { name: "Muhammad Fadhil Abdillah", soal: "12", link: "https://drive.google.com/drive/folders/1WUcmxe2gJ5ATfwnajKNg52gU3Sx6PGUL?usp=drive_link" },
+            12: { name: "Risa Amalia Putri", soal: "19", link: "https://drive.google.com/drive/folders/1Co8VqIuTewyTAxMO9vI_saAvaPHpANCA?usp=drive_link" },
+            13: { name: "APRILIA ISMI MAULIDA", soal: "7", link: "https://drive.google.com/drive/folders/1K46dcOci1ykVy55Fg3wP5eofmWzodzJj?usp=drive_link" },
+            14: { name: "SINDHU DWI PRAMONO", soal: "13", link: "https://drive.google.com/drive/folders/19Z5K-JQo0U5N_uoVxMIkGnZQtMW7M0cS?usp=drive_link" },
+            15: { name: "NADIA SALSABILA", soal: "20", link: "https://drive.google.com/drive/folders/1-mJ631X7FBOCWIdC_oQzMCUYTn75T8uM?usp=drive_link" },
+            16: { name: "Zu'amma Hilma Ismani", soal: "3", link: "https://drive.google.com/drive/folders/18mRiyNrkSwm1hjsFSPpNgpZaFkEQrcua?usp=drive_link" },
+            17: { name: "Ahmad Dzaky Bagus Ardrian", soal: "9", link: "https://drive.google.com/drive/folders/1wmZMb_6omzsJ73218wJoCp2Pe9QCGWVe?usp=drive_link" },
+            18: { name: "AZHAR DAFFA SYAPUTRA", soal: "16", link: "https://drive.google.com/drive/folders/1Hu5zcSt75AniTX8LqNX-F339YFRXxmNa?usp=drive_link" },
+            19: { name: "Bernadeta Aprilia Martya Putri", soal: "4", link: "https://drive.google.com/drive/folders/1-eeUPkeA9doluZuqpRlPPVfy-48PYyxw?usp=drive_link" },
+            20: { name: "SARAH MAULIDYA ZAKYA", soal: "10", link: "https://drive.google.com/drive/folders/1cQ_EOh_ciyP98QvNPcvrTPr1j38fo6Ld?usp=drive_link" },
+            21: { name: "Nina Ayu Ningsih", soal: "17", link: "https://drive.google.com/drive/folders/15UlODpqAY0NagPStMKSev_Q4CaheeUdi?usp=drive_link" },
+            22: { name: "MUHAMAD CHOERUL HARDIYANTO", soal: "5", link: "https://drive.google.com/drive/folders/190N0_3hFZ4oAVclAYtY-zDvFxULH4tnL?usp=drive_link" },
+            23: { name: "Navisa Febrianasari", soal: "11", link: "https://drive.google.com/drive/folders/1Xf6ytlzJA8468TcRhWN_YqynAGXZBPUC?usp=drive_link" },
+            24: { name: "Maula Inayah", soal: "18", link: "https://drive.google.com/drive/folders/1h8zjS_Xl_pzymSTfu7Tw0kaj2wfWfZLk?usp=drive_link" },
+            25: { name: "Ahmad Bayhaqi", soal: "6", link: "https://drive.google.com/drive/folders/167cruvklKH2AIr0hqdv3FBuBDtaUGewV?usp=drive_link" },
+            26: { name: "Wafik Aziyah Almunawaroh", soal: "12", link: "https://drive.google.com/drive/folders/1WUcmxe2gJ5ATfwnajKNg52gU3Sx6PGUL?usp=drive_link" },
+            27: { name: "GHINA RAUDLATUL JANAH", soal: "19", link: "https://drive.google.com/drive/folders/1Co8VqIuTewyTAxMO9vI_saAvaPHpANCA?usp=drive_link" },
+            28: { name: "ABDULLAH MUHAMMAD ROTIBBUL HADDAD", soal: "7", link: "https://drive.google.com/drive/folders/1K46dcOci1ykVy55Fg3wP5eofmWzodzJj?usp=drive_link" },
+            29: { name: "SLAMET NURBASITH", soal: "13", link: "https://drive.google.com/drive/folders/19Z5K-JQo0U5N_uoVxMIkGnZQtMW7M0cS?usp=drive_link" },
+            30: { name: "ANUGERAH WINTANG ADI BIRAWA", soal: "20", link: "https://drive.google.com/drive/folders/1-mJ631X7FBOCWIdC_oQzMCUYTn75T8uM?usp=drive_link" },
+            31: { name: "AMALIA DWI LESTARI", soal: "3", link: "https://drive.google.com/drive/folders/18mRiyNrkSwm1hjsFSPpNgpZaFkEQrcua?usp=drive_link" },
+            32: { name: "Melati Puspitasari", soal: "9", link: "https://drive.google.com/drive/folders/1wmZMb_6omzsJ73218wJoCp2Pe9QCGWVe?usp=drive_link" },
+            33: { name: "FARAH NURUL ROKHIMAH", soal: "16", link: "https://drive.google.com/drive/folders/1Hu5zcSt75AniTX8LqNX-F339YFRXxmNa?usp=drive_link" },
+            34: { name: "Fara Diyah Ayuningtias", soal: "4", link: "https://drive.google.com/drive/folders/1-eeUPkeA9doluZuqpRlPPVfy-48PYyxw?usp=drive_link" },
+            35: { name: "ISTI NUROCHMAN", soal: "10", link: "https://drive.google.com/drive/folders/1cQ_EOh_ciyP98QvNPcvrTPr1j38fo6Ld?usp=drive_link" },
+            36: { name: "NUR FAZRIN MARDIAH HUMALA HARAHAP", soal: "17", link: "https://drive.google.com/drive/folders/15UlODpqAY0NagPStMKSev_Q4CaheeUdi?usp=drive_link" },
+            37: { name: "NISRINA HUSNUL KHOTIMAH", soal: "5", link: "https://drive.google.com/drive/folders/190N0_3hFZ4oAVclAYtY-zDvFxULH4tnL?usp=drive_link" },
+            38: { name: "ANDINI EKA ANGGRAENI", soal: "11", link: "https://drive.google.com/drive/folders/1Xf6ytlzJA8468TcRhWN_YqynAGXZBPUC?usp=drive_link" },
+            39: { name: "FRIZA MARTHA ARVIONA", soal: "18", link: "https://drive.google.com/drive/folders/1h8zjS_Xl_pzymSTfu7Tw0kaj2wfWfZLk?usp=drive_link" },
+            40: { name: "ARZETTA PUTRI BUDIYONO", soal: "6", link: "https://drive.google.com/drive/folders/167cruvklKH2AIr0hqdv3FBuBDtaUGewV?usp=drive_link" },
+            41: { name: "ARKAN MAULANA ARSY", soal: "12", link: "https://drive.google.com/drive/folders/1WUcmxe2gJ5ATfwnajKNg52gU3Sx6PGUL?usp=drive_link" },
+            42: { name: "Abdillah Akbar Andriansyah", soal: "19", link: "https://drive.google.com/drive/folders/1Co8VqIuTewyTAxMO9vI_saAvaPHpANCA?usp=drive_link" },
+            43: { name: "Vena Zaskia Meilestari", soal: "7", link: "https://drive.google.com/drive/folders/1K46dcOci1ykVy55Fg3wP5eofmWzodzJj?usp=drive_link" },
+            44: { name: "Muhammad Firdausi Putra Trahito", soal: "13", link: "https://drive.google.com/drive/folders/19Z5K-JQo0U5N_uoVxMIkGnZQtMW7M0cS?usp=drive_link" },
+            45: { name: "Nasywa Alif Anindya", soal: "20", link: "https://drive.google.com/drive/folders/1-mJ631X7FBOCWIdC_oQzMCUYTn75T8uM?usp=drive_link" },
+            46: { name: "Herena Zwestika Hawkins", soal: "3", link: "https://drive.google.com/drive/folders/18mRiyNrkSwm1hjsFSPpNgpZaFkEQrcua?usp=drive_link" },
+            47: { name: "Diana Amelya Shofie", soal: "9", link: "https://drive.google.com/drive/folders/1wmZMb_6omzsJ73218wJoCp2Pe9QCGWVe?usp=drive_link" },
+            48: { name: "Ridho Putra Nugraha Lubis", soal: "16", link: "https://drive.google.com/drive/folders/1Hu5zcSt75AniTX8LqNX-F339YFRXxmNa?usp=drive_link" }
+        };
+
+        function validateAndStart() {
+            const inputField = document.getElementById('participant-number');
+            const userNumber = parseInt(inputField.value);
+            
+            // Validasi: Pastikan input adalah angka, tidak kosong, dan dalam range
+            if (isNaN(userNumber) || userNumber < 1 || userNumber > 48) {
+                alert("Nomor urut tidak valid! Masukkan angka 1 sampai 48.");
+                inputField.value = ""; // Reset input
+                inputField.focus();
+                return;
+            }
+
+            const data = examDatabase[userNumber];
+
+            if (data) {
+                // Tampilkan Popup jika data ditemukan
+                startPopupSequence(data);
+            } else {
+                alert("Data untuk nomor presensi ini belum tersedia.");
+            }
+        }
+
+        function startPopupSequence(data) {
+            // Update Text Popup
+            document.getElementById('popup-title').innerText = "Halo " + data.name + " ✨";
+            document.getElementById('popup-subtitle').innerText = "Kamu mendapatkan soal nomor " + data.soal;
+            
+            // Tampilkan Modal
+            document.getElementById('popup').classList.add('active');
+
+            // Countdown Logic
+            let timeLeft = 3;
+            const countdownEl = document.getElementById('countdown');
+            countdownEl.innerText = timeLeft;
+            
+            const timer = setInterval(function() {
+                timeLeft--;
+                countdownEl.innerText = timeLeft;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    // Redirect ke Link
+                    window.location.href = data.link; 
+                }
+            }, 1000);
+        }
+        
+        // Trigger Tombol Enter
+        document.getElementById("participant-number").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                validateAndStart();
+            }
+        });
+    </script>
+
+</body>
+</html>
